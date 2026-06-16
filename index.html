@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PING PONG</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none; /* Block browser pull-to-refresh pull chains */
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            background-color: #0b0c10;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            overflow: hidden;
+        }
+        #arcadeCabinet {
+            display: flex;
+            flex-direction: column;
+            background-color: #1f2833;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            border: 1px solid #45f3ff;
+            align-items: center;
+            width: 100%;
+            max-width: 580px;
+            position: relative;
+        }
+        
+        /* THE COURT PLAYING GRID WINDOW */
+        #tennisCourt {
+            width: 100%;
+            height: 320px;
+            background-color: #0d0f12;
+            border: 3px solid #111;
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+            /* Retro table tennis center net line styling */
+            background-image: linear-gradient(to right, transparent 49.5%, rgba(69, 243, 255, 0.15) 49.5%, rgba(69, 243, 255, 0.15) 50.5%, transparent 50.5%);
+        }
+
+        /* ACTIVE RENDER ENTITIES STYLES */
+        .paddle {
+            position: absolute;
+            width: 12px;
+            height: 60px;
+            border-radius: 4px;
+            background-color: #ffffff;
+            top: 130px; /* Start centered vertically */
+        }
+        #playerPaddle {
+            left: 15px;
+            background: linear-gradient(to bottom, #66fcf1, #1f8b85);
+            box-shadow: 0 0 12px #66fcf1;
+            border: 1px solid #fff;
+        }
+        #computerPaddle {
+            right: 15px;
+            background: linear-gradient(to bottom, #ff3333, #9c1c1c);
+            box-shadow: 0 0 12px #ff3333;
+            border: 1px solid #ff8888;
+        }
+
+        #pingPongBall {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background-color: #ffcc00;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #ffcc00;
+            border: 1px solid #fff;
+            top: 153px;
+            left: 283px;
+        }
+
+        /* SCOREBOARD HUD PANEL */
+        #hudDisplay {
+            width: 100%;
+            background-color: #0b0c10;
+            border: 1px solid #1f2833;
+            border-radius: 6px;
+            margin-top: 12px;
+            padding: 8px 15px;
+            color: #66fcf1;
+            font-family: monospace;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+        }
+        .score-board {
+            font-size: 18px;
+            color: #ffffff;
+        }
+
+        /* Configuration Overlay Screen Menu */
+        #menuOverlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(11, 12, 16, 0.98);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .setup-row {
+            margin: 15px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 75%;
+        }
+        select {
+            padding: 10px;
+            background-color: #1f2833;
+            border: 1px solid #45f3ff;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            border-radius: 4px;
+            outline: none;
+            text-align: center;
+        }
+        button {
+            padding: 12px 30px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 4px;
+            border: 1px solid #45f3ff;
+            background-color: #1f2833;
+            color: white;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            width: 75%;
+        }
+        button:hover { background-color: #66fcf1; color: black; }
+    </style>
+</head>
+<body>
+
+    <div id="arcadeCabinet">
+        <div id="tennisCourt">
+            <div id="playerPaddle" class="paddle"></div>
+            <div id="computerPaddle" class="paddle"></div>
+            <div id="pingPongBall"></div>
+
+            <div id="menuOverlay">
+                <h1 style="color: #66fcf1; font-size: 32px; letter-spacing: 1px; margin-bottom: 5px;">NEON PONG</h1>
+                <p style="font-size: 12px; color: #a2a8b3;">CROSS-PLATFORM TABLE TENNIS ENGINE</p>
+                
+                <div class="setup-row">
+                    <label style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color:#66fcf1;">SELECT DIFFICULTY AI:</label>
+                    <select id="difficultySelect">
+                        <option value="easy">EASY TIER (TRAINING MODE)</option>
+                        <option value="medium" selected>MEDIUM TIER (COMPETITIVE)</option>
+                        <option value="hard">HARD TIER (EXPERT AGGRESSIVE)</option>
+                    </select>
+                </div>
+
+                <button id="startBtn">ENGAGE GAMEWAY</button>
+            </div>
+        </div>
+
+        <div id="hudDisplay">
+            <div>YOU: <span id="playerScoreTxt" class="score-board">0</span></div>
+            <div style="color: #a2a8b3; letter-spacing: 0.5px;">FIRST TO 10 WINS</div>
+            <div>COMP (AI): <span id="compScoreTxt" class="score-board">0</span></div>
+        </div>
+    </div>
+
+    <script>
+        const court = document.getElementById('tennisCourt');
+        const ball = document.getElementById('pingPongBall');
+        const playerPaddle = document.getElementById('playerPaddle');
+        const computerPaddle = document.getElementById('computerPaddle');
+        const pScoreTxt = document.getElementById('playerScoreTxt');
+        const cScoreTxt = document.getElementById('compScoreTxt');
+        const menuOverlay = document.getElementById('menuOverlay');
+        const difficultySelect = document.getElementById('difficultySelect');
+
+        // Core Board Bounds Properties
+        const COURT_WIDTH = 550; // Approximations scaled dynamically via percentage conversions
+        const COURT_HEIGHT = 320;
+        const PADDLE_HEIGHT = 60;
+
+        // Vector Physics Mechanics States Attributes Fields
+        let ballX = 268;
+        let ballY = 153;
+        let ballVX = 4.0; // Horizontal pixel shift vector velocity speed steps
+        let ballVY = 2.0; // Vertical vector steps speed components
+        let ballSpeedIncrement = 1.0; // Base speed acceleration profile coefficient multiplier
+
+        let playerPaddleY = 130;
+        let computerPaddleY = 130;
+
+        let playerScore = 0;
+        let compScore = 0;
+        let gameState = 'SETUP';
+
+        // Difficulty Tuning Settings Map
+        let aiTrackingVelocityLimit = 3.5; // Max computer pursuit shift rate steps pixel values
+        let speedMultiplierScale = 1.0;
+
+        // UNIFIED UNIVERSAL INPUT CONTROLLERS BINDINGS (Android Touch Move + PC Mouse Trackers)
+        court.addEventListener('mousemove', (e) => {
+            if (gameState !== 'PLAYING') return;
+            const rect = court.getBoundingClientRect();
+            let relativeMouseY = e.clientY - rect.top;
+            updatePlayerPaddlePosition(relativeMouseY - PADDLE_HEIGHT / 2);
+        });
+
+        court.addEventListener('touchmove', (e) => {
+            if (gameState !== 'PLAYING') return;
+            e.preventDefault(); // Lock browser scrolling pull checks behaviors down pipelines
+            const rect = court.getBoundingClientRect();
+            let touch = e.touches[0];
+            let relativeTouchY = touch.clientY - rect.top;
+            updatePlayerPaddlePosition(relativeTouchY - PADDLE_HEIGHT / 2);
+        }, { passive: false });
+
+        function updatePlayerPaddlePosition(newY) {
+            // Apply containment boundaries walls caps locks parameters positions values
+            playerPaddleY = Math.max(0, Math.min(COURT_HEIGHT - PADDLE_HEIGHT, newY));
+            playerPaddle.style.top = `${playerPaddleY}px`;
+        }
+
+        // RESET COMPONENT BALL LAUNCH POINT PIPELINES DIRECTIONS VECTORS
+        function resetBallToServeStation(directionIndex) {
+            ballX = court.clientWidth / 2 - 7;
+            ballY = COURT_HEIGHT / 2 - 7;
+            
+            // Re-roll velocity multipliers parameters configurations settings indicators
+            ballVX = directionIndex * (chosenDifficultyProfile() === 'hard' ? 5.5 : 4.0);
+            ballVY = (Math.random() > 0.5 ? 1 : -1) * (Math.random() * 2 + 1.5);
+        }
+
+        function chosenDifficultyProfile() { return difficultySelect.value; }
+
+        // MAIN MATCH ENGINE FRAME INTERVAL TICK CHANNELS CODES
+        function processTableTennisPhysicsTick() {
+            if (gameState !== 'PLAYING') return;
+
+            // 1. Move Ball Vector Coordinates
+            ballX += ballVX;
+            ballY += ballVY;
+
+            // 2. Bound Ceiling/Floor Vertical Elastic Deflection Checks
+            if (ballY <= 0) { ballY = 0; ballVY = -ballVY; }
+            if (ballY >= COURT_HEIGHT - 14) { ballY = COURT_HEIGHT - 14; ballVY = -ballVY; }
+
+            // 3. COMPUTER AI AGGRESSIVE PURSUIT LOGIC LOOPS TRACKING VECTORS
+            let compPaddleCenter = computerPaddleY + PADDLE_HEIGHT / 2;
+            let ballCenterY = ballY + 7;
+            let trackingDeltaDistance = ballCenterY - compPaddleCenter;
+
+            // Shift computer position based on custom tracking limitations speed cap parameters layers
+            if (Math.abs(trackingDeltaDistance) > 4) {
+                if (trackingDeltaDistance > 0) {
+                    computerPaddleY += Math.min(aiTrackingVelocityLimit, trackingDeltaDistance);
+                } else {
+                    computerPaddleY += Math.max(-aiTrackingVelocityLimit, trackingDeltaDistance);
+                }
+                // Lock containment wall grid parameters values positions bounds checks
+                computerPaddleY = Math.max(0, Math.min(COURT_HEIGHT - PADDLE_HEIGHT, computerPaddleY));
+                computerPaddle.style.top = `${computerPaddleY}px`;
+            }
+
+            // 4. PLAYER ACTIVE BLOCKING SHIELD INTERSECT DEFLECTION OVERLAP DETECTION
+            let currentWidthPixelCourt = court.clientWidth;
+            
+            // Check Player Left Paddle intersection
+            if (ballX <= 27 && ballX >= 15) {
+                if (ballY + 14 >= playerPaddleY && ballY <= playerPaddleY + PADDLE_HEIGHT) {
+                    ballX = 27; // Bounce out immediately
+                    ballVX = -ballVX;
+                    
+                    // Add interactive spin angular velocity change modifiers based on exact hit spot positioning locations
+                    let impactRatio = (ballY + 7 - (playerPaddleY + PADDLE_HEIGHT/2)) / (PADDLE_HEIGHT/2);
+                    ballVY += impactRatio * 1.8;
+
+                    // Hard Mode Speed Multipliers Accumulations layers triggers 
+                    if (chosenDifficultyProfile() === 'hard') {
+                        ballVX *= 1.08; // Accelerate ball velocity on returns
+                    }
+                }
+            }
+
+            // Check Computer Right Paddle intersection
+            if (ballX >= currentWidthPixelCourt - 41 && ballX <= currentWidthPixelCourt - 27) {
+                if (ballY + 14 >= computerPaddleY && ballY <= computerPaddleY + PADDLE_HEIGHT) {
+                    ballX = currentWidthPixelCourt - 41;
+                    ballVX = -ballVX;
+                    
+                    let impactRatio = (ballY + 7 - (computerPaddleY + PADDLE_HEIGHT/2)) / (PADDLE_HEIGHT/2);
+                    ballVY += impactRatio * 1.8;
+                }
+            }
+
+            // 5. CORE SCOREBOARD EVALUATIONS DETECTION TRIGGERS
+            if (ballX < 0) {
+                // Computer Scores Point!
+                compScore++;
+                cScoreTxt.innerText = compScore;
+                verifyMatchVictoryConditions();
+                if (gameState === 'PLAYING') resetBallToServeStation(1); // Serve to Player
+            } 
+            else if (ballX > currentWidthPixelCourt) {
+                // Player Scores Point!
+                playerScore++;
+                pScoreTxt.innerText = playerScore;
+                verifyMatchVictoryConditions();
+                if (gameState === 'PLAYING') resetBallToServeStation(-1); // Serve to Computer
+            }
+
+            // Synchronize active physical DOM styles layout metrics dimensions values positions
+            ball.style.left = `${ballX}px`;
+            ball.style.top = `${ballY}px`;
+        }
+
+        function verifyMatchVictoryConditions() {
+            if (playerScore >= 10 || compScore >= 10) {
+                gameState = 'ENDED';
+                clearInterval(coreEngineIntervalTicker);
+
+                const finalWinner = (playerScore >= 10) ? 'YOU CLAIM SECTOR!' : 'COMPUTER DEFEATS YOU';
+                const themeCol = (playerScore >= 10) ? '#66fcf1' : '#ff3333';
+
+                const deadOverlay = document.createElement('div');
+                deadOverlay.id = 'menuOverlay';
+                deadOverlay.innerHTML = `
+                    <h1 style="color:${themeCol}; font-size:26px; margin-bottom:10px;">MATCH TERMINATED</h1>
+                    <p style="font-size:15px; color:#fff; font-weight:bold; margin-bottom:5px;">${finalWinner}</p>
+                    <p style="font-size:13px; color:#a2a8b3; margin-bottom:20px;">FINAL SCORE FEED: ${playerScore} to ${compScore}</p>
+                    <button onclick="location.reload()">REBOOT RIG CONSOLE</button>
+                `;
+                court.appendChild(deadOverlay);
+            }
+        }
+
+        document.getElementById('startBtn').addEventListener('click', (e) => {
+            e.preventDefault();
+            
+            const diff = chosenDifficultyProfile();
+            
+            // Calibrate Computer pursuit processing metrics parameters values based on your selection
+            if (diff === 'easy') {
+                aiTrackingVelocityLimit = 2.4; 
+            } else if (diff === 'medium') {
+                aiTrackingVelocityLimit = 3.6;
+            } else if (diff === 'hard') {
+                aiTrackingVelocityLimit = 5.2; // Aggressive un-forgiving pursuit speed rates
+            }
+
+            menuOverlay.remove();
+            
+            gameState = 'PLAYING';
+            playerScore = 0;
+            compScore = 0;
+            pScoreTxt.innerText = 0;
+            cScoreTxt.innerText = 0;
+
+            resetBallToServeStation(-1); // Serve initial match ball volley out toward the computer paddle lane
+            
+            // Engage main tick processing loop running at crisp steady high frames rate updates (60hz updates ~16.6ms loops)
+            coreEngineIntervalTicker = setInterval(processTableTennisPhysicsTick, 16);
+        });
+    </script>
+</body>
+</html>
